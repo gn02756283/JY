@@ -1,0 +1,7 @@
+node_modules
+dist
+
+# 只留在本機
+遊戲概念圖/
+備份/
+.claude/
