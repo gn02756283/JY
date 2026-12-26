@@ -15,3 +15,18 @@ export const snd = {
   choose: () => pluck(PENTA[4], 0), arrive: () => [2, 4, 5, 7].forEach((n, i) => pluck(PENTA[n], i * 0.1)), end: () => { pluck(PENTA[1], 0); pluck(PENTA[3], 0.08); },
 };
 function pluck(f: number, at: number) { tone(f, 0.75, 0.3, 'triangle', at); tone(f * 2, 0.35, 0.1, 'sine', at); tone(f * 3.01, 0.12, 0.05, 'sine', at); }
+// ───── 招式音效：濾波噪音加低頻 ─────
+let nb: AudioBuffer | null = null;
+function noiz(d: number, v: number, f0: number, f1: number, at = 0, q = 0.9, type: BiquadFilterType = 'bandpass', atk = 0.02) {
+  if (muted) return; try { const c = ctx(), t = c.currentTime + at; if (!nb) { nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const a = nb.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; }
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = nb; s.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + atk); g.gain.exponentialRampToValueAtTime(0.0008, t + d); s.connect(f).connect(g).connect(out); s.start(t, Math.random()); s.stop(t + d + 0.03); } catch { /* 沒有聲音裝置 */ }
+}
+export const sfx = {
+  charge: (d = 1) => { noiz(d, 0.22, 180, 1400, 0, 1.4, 'bandpass', d * 0.8); tone(70, d, 0.28, 'sine', 0, 2.2); },
+  whoosh: (k = 1) => noiz(0.34, 0.55 * k, 500, 3200, 0, 0.8), slash: () => { noiz(0.2, 0.6, 5200, 900, 0, 1.2, 'bandpass', 0.008); tone(1900, 0.22, 0.09, 'sawtooth', 0, 0.6); },
+  zap: (i: number) => { tone(1300 + i * 170, 0.2, 0.2, 'triangle', 0, 0.35); noiz(0.12, 0.25, 6000, 2000, 0, 1, 'bandpass', 0.004); },
+  hit: (k = 1) => { noiz(0.28, 0.5 * k, 1500, 120, 0, 0.6, 'lowpass', 0.004); tone(150, 0.26, 0.6 * k, 'sine', 0, 0.35); },
+  boom: () => { noiz(1.1, 0.95, 900, 50, 0, 0.5, 'lowpass', 0.005); tone(92, 1, 0.95, 'sine', 0, 0.3); tone(46, 1.2, 0.7, 'triangle', 0.02, 0.6); },
+  roar: () => { for (const [f, a] of [[88, 0], [132, 0.03], [176, 0.06]]) tone(f, 1.15, 0.22, 'sawtooth', a, 0.62); noiz(1.1, 0.55, 420, 190, 0, 2.2, 'bandpass', 0.15); },
+  bell: (i: number) => pluck(PENTA[i % 8] / 2, 0),
+};

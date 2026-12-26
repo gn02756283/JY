@@ -2,8 +2,8 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<title>江湖大地圖試玩</title>
-<meta name="claude:search" content="A 3D board-game map of a wuxia world inspired by Jin Yong novels, in Traditional Chinese. One to four players pick a realistically sculpted hero figure, roll a die and move tile by tile between sects and landmarks, choosing the way at forks. It looks like a realistic wooden-framed scale model with weathered brick, tiled roofs, desert, snow mountains, a walled city, lakes and a peach blossom island. Also: dice board game, party game, 金庸, 武俠, 大地圖, 擲骰棋盤.">
+<title>江湖大地圖試玩（試招式）</title>
+<meta name="claude:search" content="A 3D board-game map of a wuxia world inspired by Jin Yong novels, in Traditional Chinese. One to four players pick a realistically sculpted hero figure, roll a die and move tile by tile between sects and landmarks, choosing the way at forks. A second tab, 試招式, is a night-time duel stage for trying five martial-arts moves with light and particle effects. It looks like a realistic wooden-framed scale model with weathered brick, tiled roofs, desert, snow mountains, a walled city, lakes and a peach blossom island. Also: dice board game, party game, 金庸, 武俠, 大地圖, 擲骰棋盤.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Serif+TC:wght@900&display=swap">
 <style>
@@ -38,7 +38,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #tune{top:calc(max(12px,env(safe-area-inset-top)) + 54px);right:max(12px,env(safe-area-inset-right));width:min(290px,calc(100vw - 24px));padding:14px 18px 16px;border-radius:12px;background:var(--panel)}
 #tune label{display:flex;justify-content:space-between;margin-top:8px}#tune output{color:var(--gold)}#tune input{width:100%;height:32px;margin:0;accent-color:var(--red);cursor:pointer}#tune button{margin-top:8px;min-height:44px;width:100%;border-radius:8px;background:#4a3d34}
 [hidden]{display:none!important}
-#start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:18px;padding:20px 16px max(26px,env(safe-area-inset-bottom));background:linear-gradient(transparent 30%,rgba(24,18,14,.82));transition:opacity .5s;overflow:auto}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:18px;padding:20px 16px max(26px,env(safe-area-inset-bottom));background:linear-gradient(transparent 58%,rgba(24,18,14,.62));transition:opacity .5s;overflow:auto}
 #start.off{opacity:0;pointer-events:none}
 #start h1{position:absolute;left:max(4vw,18px);top:max(3.5vh,14px);margin:0;padding:18px 9px;writing-mode:vertical-rl;font:900 clamp(34px,6.4vh,58px)/1.1 var(--serif);letter-spacing:.06em;background:var(--red);color:#fff6e0;box-shadow:inset 0 0 0 3px var(--red2),inset 0 0 0 5px var(--gold),0 10px 24px rgba(0,0,0,.35)}
 #pick{display:grid;grid-template-columns:repeat(4,minmax(0,150px));gap:12px;width:100%;justify-content:center}
@@ -48,9 +48,24 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #go{min-width:240px;min-height:60px;padding:0 34px;border-radius:32px;background:var(--red);font:900 24px/1 var(--serif);color:#fff6e0;box-shadow:inset 0 0 0 3px var(--gold),0 7px 0 var(--red2),0 14px 24px rgba(0,0,0,.4)}#go:hover{filter:brightness(1.12)}#go:active{transform:translateY(5px);box-shadow:inset 0 0 0 3px var(--gold),0 2px 0 var(--red2)}#go:disabled{filter:grayscale(.8) brightness(.8)}
 #start p{margin:-4px 0 0;font-size:15px;text-align:center;color:#f1e6d5}
 #load{position:fixed;inset:0;display:grid;place-content:center;gap:14px;text-align:center;background:#dfe3e8;color:var(--ink);transition:opacity .6s}#load.off{opacity:0;pointer-events:none}#load b{font:900 34px/1.2 var(--serif)}#load i{display:block;width:240px;height:8px;border-radius:4px;background:#bcc3cb;overflow:hidden}#load i::before{content:"";display:block;height:100%;width:var(--p,4%);background:var(--red);transition:width .15s}
+/* 分頁與試招式 */
+#tabs{top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;padding:4px;border-radius:26px;background:var(--panel)}
+#tabs button{min-height:44px;padding:0 20px;border-radius:22px;white-space:nowrap}#tabs button:hover{background:#3a302a}#tabs button[aria-selected=true]{background:var(--red);color:#fff6e0;font-weight:700}
+#dojo{left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:12px;padding:0 14px;pointer-events:none}
+#moves{display:grid;grid-template-columns:repeat(5,minmax(0,212px));gap:10px;width:100%;justify-content:center}
+#moves button{display:flex;align-items:center;gap:11px;min-height:66px;padding:7px 12px 7px 8px;border-radius:12px;background:var(--panel);text-align:left;transition:background .15s,opacity .2s}#moves button:hover:not(:disabled){background:#3a302a}#moves button:disabled{opacity:.55;cursor:default}#moves button.on{opacity:1;background:var(--c)}
+#moves i{flex:none;width:46px;height:46px;border-radius:8px;display:grid;place-items:center;background:var(--c);color:#fff;font:900 25px/1 var(--serif)}#moves .on i{background:rgba(0,0,0,.28)}#moves b{display:block;font:900 18px/1.25 var(--serif);white-space:nowrap}#moves small{display:block;font-size:14px;line-height:1.25;color:#e5d9c8;white-space:nowrap}#moves .on small{color:#fff}
+#opts{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;align-items:center;padding:6px 14px;border-radius:12px;background:var(--panel)}#opts>div{display:flex;align-items:center;gap:4px}#opts span{font-size:15px;color:#e5d9c8;margin-right:4px}#opts button{min-height:36px;padding:0 11px;border-radius:7px}#opts button:hover{background:#4a3d34}#opts button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
+#title{position:fixed;right:max(6vw,20px);top:50%;pointer-events:none;writing-mode:vertical-rl;display:flex;gap:4px;opacity:0;color:#fff;font-family:var(--serif);font-weight:900;transform:translateY(-58%)}
+#title b{white-space:nowrap;font-size:clamp(50px,11.5vh,104px);line-height:1.05;letter-spacing:.02em;-webkit-text-stroke:10px var(--c);paint-order:stroke fill;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}#title small{align-self:flex-start;padding:10px 5px;font-size:20px;line-height:1.2;letter-spacing:.12em;background:var(--c);border-radius:4px}
+#title.go{animation:move 1.7s both}@keyframes move{0%{opacity:0;transform:translateY(-58%) scale(1.35)}9%,78%{opacity:1;transform:translateY(-58%) scale(1)}100%{opacity:0;transform:translateY(-58%) scale(1)}}
+body:not(.arena) #dojo,body:not(.arena) #title,.arena #labels,.arena #who,.arena #bar,.arena #card,.arena #tune,.arena #start,.arena #bMap,.arena #bTune{display:none!important}
+@media(max-width:1000px){#moves button{padding:7px 8px;gap:8px}#moves small{display:none}#moves b{font-size:16px}#moves i{width:38px;height:38px;font-size:21px}}
+@media(max-width:760px){#tabs button{padding:0 14px;min-height:40px}#who,#tools{top:calc(max(12px,env(safe-area-inset-top)) + 58px)!important}#tune{top:calc(max(12px,env(safe-area-inset-top)) + 112px)!important}#start h1{top:72px!important}#moves{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#moves button{min-height:48px;padding:5px 8px}#moves button:last-child{grid-column:span 2;justify-content:center}#moves b{font-size:16px}#dojo{gap:8px}#title{top:40%}#title b{font-size:min(54px,8vh);-webkit-text-stroke-width:7px}#title small{font-size:16px}#moves i{width:32px;height:32px;font-size:18px}#opts{gap:4px 10px;padding:5px 8px}#opts button{min-height:40px;padding:0 9px}}
+@media(max-height:480px){#moves button{min-height:46px}#opts{padding:2px 10px}#dojo{gap:6px}#title b{font-size:52px;-webkit-text-stroke-width:7px}#title small{font-size:15px}}
 @media(max-width:760px){#start h1{font-size:30px;padding:13px 7px}#tools{gap:6px;max-width:190px}#tools button{padding:0 12px}#info,#back{flex:1 1 0}#info{padding:7px 11px;min-height:54px}#info b{font-size:17px}#info span{font-size:14px}#bar{gap:9px;padding:0 9px}#roll{width:88px;height:88px;font-size:25px}#back button{padding:0 12px;width:100%}.tag{font-size:13px;padding:1px 8px 2px}#pick{gap:8px}#pick b{font-size:17px}#pick small{font-size:13px}#card{bottom:132px}#who small{display:none}#who b{line-height:40px}#card h2{font-size:21px;padding:10px 13px}#card p{padding:10px 13px;font-size:16px}}
 @media(max-height:480px){#roll{width:78px;height:78px;font-size:23px}#card{bottom:108px}#start{gap:10px;padding-top:8px}#pick{grid-template-columns:repeat(4,104px)}#pick small{display:none}#start h1{font-size:28px;padding:12px 6px}#go{min-height:48px;font-size:20px}#who{flex-direction:row}#who div:not(.on){padding-right:3px}#who div:not(.on) span{display:none}#who small{display:none}#who b{line-height:40px}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#title.go{animation:hold 1.7s both!important}@keyframes hold{0%,90%{opacity:1}100%{opacity:0}}}
 </style>
 </head>
 <body>
@@ -73,6 +88,16 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div id="back"><button id="flip">掉頭</button></div>
 </div>
 <div id="start" hidden><h1>江湖大地圖</h1><div id="pick"></div><button id="go">開始</button><p>選 1 至 4 位俠客，在同一個畫面輪流走。拖動轉鏡頭，滾輪或雙指縮放。</p></div>
+<div id="title" aria-live="polite"><small></small><b></b></div>
+<div class="hud" id="dojo">
+  <div id="opts">
+    <div id="oSpeed"><span>速度</span><button data-v="1" aria-pressed="true">原速</button><button data-v="0.5" aria-pressed="false">半速</button><button data-v="0.2" aria-pressed="false">慢鏡</button></div>
+    <div id="oAmt"><span>光影</span><button data-v="0.45" aria-pressed="false">淡</button><button data-v="1" aria-pressed="true">標準</button><button data-v="1.7" aria-pressed="false">濃</button></div>
+    <div><button id="oCam" aria-pressed="true">自動運鏡</button><button id="oLoop" aria-pressed="false">連續播放</button></div>
+  </div>
+  <div id="moves"></div>
+</div>
+<div class="hud" id="tabs" role="tablist" hidden><button role="tab" id="tMap" aria-selected="true">大地圖</button><button role="tab" id="tSkill" aria-selected="false">試招式</button></div>
 <div id="load"><b>江湖鋪展中</b><i></i></div>
 <script type="module" src="/src/main.ts"></script>
 </body>

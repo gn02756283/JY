@@ -4,6 +4,12 @@ import { Kit } from './kit';
 import { C, mul, noise, rng } from './util';
 import { boat } from './arch';
 import packed from './heroes.bin?inline';
+import { loadModel, Model } from './model';
+import guoBin from './models/guo.bin?inline';
+import guoBody from './models/guo-body.webp?inline';
+import guoHead from './models/guo-head.webp?inline';
+import yangBin from './models/yang.bin?inline';
+import yangTex from './models/yang.webp?inline';
 
 export interface Hero { name: string; color: number; css: string; line: string }
 export const HEROES: Hero[] = [
@@ -14,15 +20,16 @@ export const HEROES: Hero[] = [
 ];
 
 // ───── 角色塑像：由 scripts/bake-heroes.mjs 塑形，這裡解碼並上色 ─────
-interface Figure { body: THREE.BufferGeometry; head: THREE.BufferGeometry }
-const figures: Figure[] = [];
+interface Figure { body: THREE.BufferGeometry; head?: THREE.BufferGeometry }
+const figures: Figure[] = [], models: (Model | undefined)[] = []; // models：由圖片生成的角色，取代程式塑像
 export async function loadHeroes() {
+  [models[0], models[2]] = await Promise.all([loadModel(guoBin, [guoBody, guoHead]), loadModel(yangBin, [yangTex])]);
   const raw = Uint8Array.from(atob((packed as string).slice((packed as string).indexOf(',') + 1)), c => c.charCodeAt(0));
   const buf = await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), dv = new DataView(buf);
   let o = 16;
   for (let h = 0; h < 4; h++) {
     let q = o; o += dv.getUint32(h * 4, true); const parts = dv.getUint32(q, true); q += 4;
-    const P: number[] = [], N: number[] = [], K: number[] = [], R: number[] = [], I: number[] = []; let head!: THREE.BufferGeometry, base = 0;
+    const P: number[] = [], N: number[] = [], K: number[] = [], R: number[] = [], I: number[] = []; let head: THREE.BufferGeometry | undefined, base = 0;
     for (let k = 0; k < parts; k++) {
       const n = dv.getUint32(q, true), m = dv.getUint32(q + 4, true), f = dv.getUint32(q + 8, true); q += 12; const al = (b: number) => (b + 3) & ~3;
       const p = new Int16Array(buf, q, n * 3); q += al(n * 6); const z = new Uint16Array(buf, q, m); q += al(m * 2); const nn = new Int8Array(buf, q, n * 3); q += al(n * 3); const c = new Uint8Array(buf, q, n * 3); q += al(n * 3);
@@ -76,7 +83,7 @@ function faceTex(l: Look) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 
-export interface Piece { hero: Hero; root: THREE.Group; turn: THREE.Group; body: THREE.Group; boat: THREE.Object3D; blob: THREE.Mesh; tileId: number; prev: number | null; yaw: number; slot: THREE.Vector3 }
+export interface Piece { hero: Hero; root: THREE.Group; turn: THREE.Group; body: THREE.Group; boat: THREE.Object3D; blob: THREE.Mesh; tileId: number; prev: number | null; yaw: number; slot: THREE.Vector3; chibi: boolean }
 /** 布料、頭髮、金屬共用一個材質，粗糙度和金屬度由頂點帶入 */
 const pmat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide });
 pmat.onBeforeCompile = s => {
@@ -92,10 +99,11 @@ export function makePiece(i: number, worldMat: THREE.Material): Piece {
   const lathe = (p: [number, number][]) => new THREE.LatheGeometry(p.map(q => new THREE.Vector2(q[0], q[1])), 40);
   k.geom(lathe([[0, 0], [0.55, 0], [0.57, 0.02], [0.57, 0.05], [0.535, 0.065], [0.53, 0.1], [0.505, 0.125], [0, 0.13]]), {}, (x, y, z) => mul(C(0x6d675c), y > 0.12 ? 0.8 + 0.5 * noise(x * 9, z * 9) : 0.85), { flat: false });
   k.geom(new THREE.TorusGeometry(0.555, 0.022, 8, 48), { y: 0.078, rx: 1.5708 }, C(hero.color));
-  const base = k.build(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 })), skin = new THREE.MeshPhysicalMaterial({ map: faceTex(LOOKS[i]), roughness: 0.5, sheen: 0.35, sheenRoughness: 0.5, sheenColor: new THREE.Color(0xff8a66) });
+  const base = k.build(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 })); const skin = () => new THREE.MeshPhysicalMaterial({ map: faceTex(LOOKS[i]), roughness: 0.5, sheen: 0.35, sheenRoughness: 0.5, sheenColor: new THREE.Color(0xff8a66) });
   const xm = new THREE.MeshBasicMaterial({ color: new THREE.Color(hero.color).multiplyScalar(1.1), depthFunc: THREE.GreaterDepth, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, opacity: 0.36 });
   body.add(base); base.renderOrder = 3;
-  for (const [g, m] of [[fig.body, pmat], [fig.head, skin]] as const) {
+  const list: [THREE.BufferGeometry, THREE.Material][] = [[fig.body, pmat]]; if (fig.head) list.push([fig.head, skin()]); if (models[i]) list.push(...models[i]!);
+  for (const [g, m] of list) {
     // 被建築擋住時，以玩家顏色的剪影透出
     const x = new THREE.Mesh(g, xm), r = new THREE.Mesh(g, m); x.name = 'xray'; x.renderOrder = 2; r.renderOrder = 3; r.castShadow = r.receiveShadow = true;
     for (const q of [x, r]) { q.scale.setScalar(FS); q.position.y = FY; body.add(q); }
@@ -104,7 +112,7 @@ export function makePiece(i: number, worldMat: THREE.Material): Piece {
   const bk = new Kit(); boat(bk, 0, 0, -Math.PI / 2, 1.1, {}, 0); const b = bk.build(worldMat); b.position.y = -0.22; b.visible = false; turn.add(b); root.add(turn);
   const blob = new THREE.Mesh(new THREE.CircleGeometry(0.85, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, depthWrite: false, opacity: 0.5 }));
   (blob as unknown as { isPoints: boolean }).isPoints = true; blob.renderOrder = 1;
-  return { hero, root, turn, body, boat: b, blob, tileId: 0, prev: null, yaw: 0, slot: new THREE.Vector3() };
+  return { hero, root, turn, body, boat: b, blob, tileId: 0, prev: null, yaw: 0, slot: new THREE.Vector3(), chibi: i === 2 };
 }
 let bt: THREE.Texture | null = null;
 function blobTex() {

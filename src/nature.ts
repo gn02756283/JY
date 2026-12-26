@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { DETAIL, Kit } from './kit';
 import { MT } from './surface';
-import { C, RGB, V3, lerp, mix, mul } from './util';
+import { C, RGB, V3, lerp, mix, mul, rng } from './util';
 
 const UP = new THREE.Vector3(0, 1, 0);
 /** 枝幹：兩點之間的錐形圓柱 */
@@ -13,7 +13,7 @@ const pick = (R: () => number, a: number[]): RGB => mul(C(a[Math.floor(R() * a.l
 
 /** 冷杉：層層下垂的針葉枝 */
 export function pine(k: Kit, x: number, y: number, z: number, s: number, snow = false) {
-  const R = k.rand, g = pick(R, [0x35492f, 0x3c5133, 0x2f4430, 0x43543a]), w = 0.82 + R() * 0.3, T = Math.round(11 * Math.sqrt(DETAIL.leaf));
+  const R = k.rand, g = pick(R, [0x2f6a42, 0x3a7a44, 0x2c5f48, 0x4f8040]), w = 0.82 + R() * 0.3, T = Math.round(11 * Math.sqrt(DETAIL.leaf));
   k.at(x, y, z, R() * 6, s, () => {
     limb(k, [0, -0.05, 0], [0, 1.5, 0], 0.06, 0.012, 0x6b4426);
     k.using(MT.leaf, () => k.geom(new THREE.ConeGeometry(0.26 * w, 1.3, 7).translate(0, 0.65, 0), { y: 0.26 }, mul(g, 0.42)));
@@ -29,7 +29,7 @@ export function pine(k: Kit, x: number, y: number, z: number, s: number, snow = 
 }
 /** 闊葉樹：分枝加碎葉團 */
 export function tree(k: Kit, x: number, y: number, z: number, s: number, hue?: number) {
-  const R = k.rand, g = hue ? mul(C(hue), 0.86 + R() * 0.28) : pick(R, [0x5f6e34, 0x52662f, 0x6d7538, 0x46592e, 0x59693a]);
+  const R = k.rand, g = hue ? mul(C(hue), 0.86 + R() * 0.28) : pick(R, [0x6c9c30, 0x4f8a34, 0x93a836, 0x3f8040, 0x76a83c, 0x5a9438, 0x86a030, 0x468a48, 0xdc9a2c, 0xc8502c, 0x6ea038]);
   k.at(x, y, z, R() * 6.28, s, () => {
     const lx = (R() - 0.5) * 0.18, f: V3 = [lx, 0.42, (R() - 0.5) * 0.12]; limb(k, [0, -0.06, 0], f, 0.075, 0.05, 0x7a4d2a, 7);
     const n = 5 + Math.floor(R() * 3);
@@ -41,7 +41,7 @@ export function tree(k: Kit, x: number, y: number, z: number, s: number, hue?: n
 }
 /** 古松：虯曲主幹，平展的針葉層 */
 export function cloudPine(k: Kit, x: number, y: number, z: number, s: number, snow = false) {
-  const R = k.rand, g = pick(R, [0x3b4f2e, 0x445731, 0x35482d]);
+  const R = k.rand, g = pick(R, [0x35703c, 0x4a8040, 0x2f6646]);
   k.at(x, y, z, R() * 6.28, s, () => {
     const p: V3[] = [[0, -0.05, 0], [0.12, 0.34, 0.03], [-0.03, 0.68, 0.07], [0.13, 1.06, 0.01]];
     for (let i = 0; i < 3; i++) limb(k, p[i], p[i + 1], 0.085 - i * 0.022, 0.063 - i * 0.02, 0x6e4526, 7);
@@ -51,12 +51,12 @@ export function cloudPine(k: Kit, x: number, y: number, z: number, s: number, sn
   });
 }
 export function bamboo(k: Kit, x: number, y: number, z: number, s: number) {
-  const R = k.rand, h = 1.5 + R() * 1.1, tx = (R() - 0.5) * 0.4, tz = (R() - 0.5) * 0.4, n = Math.round(h / 0.26), g = pick(R, [0x67713f, 0x757c4c, 0x596840]);
+  const R = k.rand, h = 1.5 + R() * 1.1, tx = (R() - 0.5) * 0.4, tz = (R() - 0.5) * 0.4, n = Math.round(h / 0.26), g = pick(R, [0x74963e, 0x8ea54a, 0x5f8a42]);
   k.at(x, y, z, 0, s, () => {
     for (let i = 0; i < n; i++) {
       const t = i / n, b = t * t; k.cyl(0.026, 0.023, h / n, tx * b, t * h, tz * b, i % 2 ? g : mul(g, 0.9), 5); k.cyl(0.031, 0.031, 0.016, tx * b, t * h, tz * b, mul(g, 0.6), 5);
       if (t > 0.34) for (let q = 0; q < Math.round(9 * DETAIL.leaf); q++) {
-        const a = R() * 6.28, l = 0.16 + R() * 0.2, w = 0.019, st = R() * 0.13, y0 = t * h + 0.05 + R() * 0.2, ca = Math.cos(a), sa = Math.sin(a), ox = tx * b + ca * st, oz = tz * b + sa * st, c = mul(C(0x566637), 0.7 + R() * 0.7), m: V3 = [ox + ca * l * 0.5, y0 + 0.02, oz + sa * l * 0.5], e: V3 = [ox + ca * l, y0 - 0.12 - R() * 0.06, oz + sa * l];
+        const a = R() * 6.28, l = 0.16 + R() * 0.2, w = 0.019, st = R() * 0.13, y0 = t * h + 0.05 + R() * 0.2, ca = Math.cos(a), sa = Math.sin(a), ox = tx * b + ca * st, oz = tz * b + sa * st, c = mul(C(0x5c8c3a), 0.7 + R() * 0.7), m: V3 = [ox + ca * l * 0.5, y0 + 0.02, oz + sa * l * 0.5], e: V3 = [ox + ca * l, y0 - 0.12 - R() * 0.06, oz + sa * l];
         k.using(MT.leaf, () => k.quad([ox, y0, oz], [m[0] - sa * w, m[1], m[2] + ca * w], e, [m[0] + sa * w, m[1], m[2] - ca * w], c, [0, 1, 0]));
       }
     }
@@ -69,7 +69,7 @@ export function cherry(k: Kit, x: number, y: number, z: number, s: number) {
     for (let i = 0; i < 13; i++) {
       const a = i * 2.4, q = Math.sqrt((i + 0.4) / 13) * 0.86, p: V3 = [Math.cos(a) * q, 1.24 + (1 - q) * 0.5 + (R() - 0.5) * 0.24, Math.sin(a) * q];
       if (i % 2 === 0) { const m: V3 = [lerp(f[0], p[0], 0.5), lerp(f[1], p[1], 0.62), lerp(f[2], p[2], 0.5)]; limb(k, f, m, 0.05, 0.03, 0x5a3426, 5); limb(k, m, p, 0.03, 0.01, 0x5a3426, 5); }
-      k.clump(p[0], p[1], p[2], 0.23 + R() * 0.1, mix(C(0xd295a4), C(0xe9cdd0), R()), { sy: 0.74, n: 125, size: 0.032, vary: 0.35 });
+      k.clump(p[0], p[1], p[2], 0.23 + R() * 0.1, mix(C(0xf07a9e), C(0xfbcad8), R()), { sy: 0.74, n: 125, size: 0.032, vary: 0.35 });
     }
   });
 }
@@ -80,7 +80,10 @@ export function cactus(k: Kit, x: number, z: number, s: number, y = 0) {
   });
 }
 export function bush(k: Kit, x: number, y: number, z: number, s: number) {
-  const R = k.rand, g = pick(R, [0x5b6a35, 0x4c5f31, 0x707339]); for (let i = 0; i < 3; i++) k.clump(x + (R() - 0.5) * 0.36 * s, y + 0.07 * s, z + (R() - 0.5) * 0.36 * s, (0.12 + R() * 0.08) * s, mul(g, 0.85 + R() * 0.3), { n: 56, size: 0.032 });
+  const R = k.rand, g = pick(R, [0x6a9a36, 0x4c8638, 0x92a238]); for (let i = 0; i < 3; i++) k.clump(x + (R() - 0.5) * 0.36 * s, y + 0.07 * s, z + (R() - 0.5) * 0.36 * s, (0.12 + R() * 0.08) * s, mul(g, 0.85 + R() * 0.3), { n: 56, size: 0.032 });
+  // 四成矮叢開花；用獨立亂數，不影響其他佈置
+  const h = Math.abs(Math.sin(x * 12.99 + z * 78.23) * 43758.5) % 1; if (h > 0.42) return; const F = [0xe8557e, 0xf4b92e, 0xf6efe2, 0xb06ad0, 0xe86a34], fc = C(F[Math.floor(h * 119) % 5]), keep = k.rand; k.rand = rng(Math.floor(h * 1e6));
+  for (let i = 0; i < 3; i++) k.clump(x + (k.rand() - 0.5) * 0.34 * s, y + 0.17 * s, z + (k.rand() - 0.5) * 0.34 * s, (0.13 + k.rand() * 0.06) * s, fc, { sy: 0.7, n: 44, size: 0.034, vary: 0.25 }); k.rand = keep;
 }
 export function stones(k: Kit, x: number, y: number, z: number, s: number, c = 0x9b968c) {
   const R = k.rand; for (let i = 0; i < 3; i++) k.rock(x + (R() - 0.5) * 0.7 * s, y - 0.04, z + (R() - 0.5) * 0.7 * s, (0.12 + R() * 0.15) * s, (0.1 + R() * 0.17) * s, c, { chamfer: 0.6 });

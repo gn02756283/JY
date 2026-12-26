@@ -23,6 +23,19 @@ export class Kit {
   private pickMat(c: unknown) { this.cur = this.mt ?? (typeof c === 'function' ? 0 : tagOf(col(c as Col)) ?? 0); }
   m = new THREE.Matrix4();
   rand = rng(7);
+  /** 石階通道：岩石和山坡會自動讓開 */
+  cuts: { a: V3; b: V3; w: number }[] = [];
+  private lane(c: { a: V3; b: V3 }, x: number, z: number) { const dx = c.b[0] - c.a[0], dz = c.b[2] - c.a[2], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, px = x - c.a[0], pz = z - c.a[2]; return { L, ux, uz, s: px * ux + pz * uz, v: px * -uz + pz * ux }; }
+  private trim(p: V3, cx: number, cz: number): V3 {
+    for (const c of this.cuts) {
+      const q = this.lane(c, p[0], p[2]); if (q.s < -0.5 || q.s >= q.L || p[1] < c.b[1] * clamp(q.s / q.L) - 0.15) continue;
+      const o = this.lane(c, cx, cz); let { s, v } = q;
+      if (o.s > q.L - 0.05) { if (Math.abs(v) > c.w / 2 + 0.65) continue; s = q.L; } // 平台主岩：沿梯頂切平
+      else { const m = c.w / 2 + 0.32; if (Math.abs(v) > m) continue; v = o.v < 0 ? -m : m; } // 旁邊的石：推到梯外
+      p = [c.a[0] + q.ux * s - q.uz * v, p[1], c.a[2] + q.uz * s + q.ux * v];
+    }
+    return p;
+  }
   get tris() { return this.n / 9; }
 
   private room(k: number) {
@@ -288,6 +301,7 @@ export class Kit {
 
   /** 岩體：不規則側面，帶崩塌稜角和層理；頂部收平以承托建築 */
   rock(x: number, y: number, z: number, r: number, h: number, c: Col, o: { n?: number; sx?: number; sz?: number; top?: Col; taper?: number; chamfer?: number; tint?: number; dark?: number; mt?: number; topMt?: number } = {}) {
+    for (const q of this.cuts) { const l = this.lane(q, x, z); if (l.s > -0.4 && l.s < l.L - 0.05 && Math.abs(l.v) < q.w / 2 + 0.1) return; }
     const k = col(c), top = col(o.top ?? mul(k, 1.08)), R = this.rand, tp = o.taper ?? 0.8, ch = o.chamfer ?? 0.72, sd = R() * 90, small = Math.max(r, h * 0.5) < 0.6;
     const n = small ? 8 : Math.round(clamp(r * 13 * DETAIL.rock, 12, 46)), m = small ? 3 : Math.round(clamp(h * 6.5 * DETAIL.rock, 4, 26)), mt = o.mt ?? (k[0] > k[2] * 2 ? MT.strata : MT.rock);
     const ridge = Array.from({ length: 9 }, () => 0.86 + R() * 0.24);
@@ -295,14 +309,14 @@ export class Kit {
       const a = ((i % n) / n) * 6.2832, t = l / m, ca = Math.cos(a), sa = Math.sin(a), fr = ((a / 6.2832) * 9) % 9, i0 = Math.floor(fr), rr = lerp(ridge[i0], ridge[(i0 + 1) % 9], Math.abs(((fr - i0) * 2) - 1) < 0.35 ? 0.5 : fr - i0 < 0.5 ? 0.12 : 0.88);
       const cr = 1 - Math.abs(2 * noise(sd + ca * 2.4 + t * h * 0.35, sd + sa * 2.4 + t * h * 0.12) - 1), ledge = ((t * h * 1.15 + noise(sd + ca, sa + sd) * 1.4) % 1) * 0.07;
       const pr = lerp(1.08, tp, Math.pow(t, 0.75)) * (t > 0.88 ? lerp(1, ch, Math.pow((t - 0.88) / 0.12, 1.4)) : 1), q = r * rr * pr * (1 + (cr - 0.6) * 0.2 * (1 - t * 0.55) - ledge * (1 - t) + (fbm(sd + a * 4, t * h * 2.2) - 0.5) * 0.13 * (t > 0.99 ? 0.3 : 1));
-      return [x + ca * q * (o.sx ?? 1), y + h * Math.min(1, t + (l && l < m ? (noise(i * 1.7 + sd, l * 1.3) - 0.5) * 0.5 / m : 0)), z + sa * q * (o.sz ?? 1)];
+      return this.trim([x + ca * q * (o.sx ?? 1), y + h * Math.min(1, t + (l && l < m ? (noise(i * 1.7 + sd, l * 1.3) - 0.5) * 0.5 / m : 0)), z + sa * q * (o.sz ?? 1)], x, z);
     };
     this.cur = mt; const G = Array.from({ length: m + 1 }, (_, l) => Array.from({ length: n + 1 }, (_, i) => P(i, l))), sh = 1 + (R() - 0.5) * (o.tint ?? 0.16), Nn = this.gridN(G, i => [Math.cos((i / n) * 6.2832), 0.15, Math.sin((i / n) * 6.2832)]);
     for (let i = 0; i < n; i++) {
       const a = ((i + 0.5) / n) * 6.2832, H: V3 = [Math.cos(a), 0.15, Math.sin(a)];
       for (let l = 0; l < m; l++) { const d0 = lerp(o.dark ?? 0.72, 1.02, l / m) * sh, d1 = lerp(o.dark ?? 0.72, 1.02, (l + 1) / m) * sh; this.quad(G[l][i], G[l][i + 1], G[l + 1][i + 1], G[l + 1][i], [mul(k, d0), mul(k, d0), mul(k, d1), mul(k, d1)], H, small ? undefined : [Nn[l][i], Nn[l][i + 1], Nn[l + 1][i + 1], Nn[l + 1][i]]); }
     }
-    this.cur = o.topMt ?? (typeof o.top === 'number' ? (tagOf(top) ?? MT.leaf) : mt); const cen: V3 = [x, y + h, z];
+    this.cur = o.topMt ?? (typeof o.top === 'number' ? (tagOf(top) ?? (top[1] > top[0] ? MT.grass : mt)) : mt); const cen: V3 = [x, y + h, z];
     for (let i = 0; i < n; i++) this.tri(G[m][i], G[m][i + 1], cen, top, undefined, undefined, [0, 1, 0]);
   }
 
@@ -314,7 +328,9 @@ export class Kit {
       const wob = noise(sd + ca * 1.5 + s, sd + sa * 1.5) * 1.6, rd = 1 - Math.abs(Math.sin(a * nr * 0.5 + ph + wob + s * 0.9)), sub = 1 - Math.abs(2 * noise(sd + ca * s * 7, sd + sa * s * 7) - 1), fine = fbm(sd + ca * s * r * 1.6, sd + sa * s * r * 1.6) - 0.5;
       const q = s * r * (1 + (noise(sd + ca * 1.3, sd + sa * 1.3) - 0.5) * 0.3);
       const hh = o.dome ? Math.pow(Math.max(0, 1 - Math.pow(s, 2.3)), 0.72) * (1 + 0.16 * (sub - 0.5) + 0.12 * fine) : Math.pow(1 - s, 1.28) * (1 + 0.3 * fine * s) + s * (1 - s) * (0.62 * (rd - 0.35) + 0.34 * (sub - 0.55));
-      return [x + ca * q * (o.sx ?? 1), y0 + h * Math.max(0, hh) - (l === 0 ? 0.1 : 0), z + sa * q * (o.sz ?? 1)];
+      const px = x + ca * q * (o.sx ?? 1), pz = z + sa * q * (o.sz ?? 1); let py = y0 + h * Math.max(0, hh) - (l === 0 ? 0.1 : 0);
+      for (const c of this.cuts) { const w = this.lane(c, px, pz); if (w.s > -0.7 && w.s < w.L + 1.9 && Math.abs(w.v) < c.w / 2 + 0.6) py = Math.min(py, c.b[1] * clamp(w.s / w.L) - 0.2); }
+      return [px, py, pz];
     };
     const G = Array.from({ length: m + 1 }, (_, l) => Array.from({ length: n + 1 }, (_, i) => P(i, l)));
     const Nn = this.gridN(G, i => [Math.cos((i / n) * 6.2832) * 0.5, 1, Math.sin((i / n) * 6.2832) * 0.5]);
@@ -323,7 +339,7 @@ export class Kit {
       const ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = D[0] - A[0], vy = D[1] - A[1], vz = D[2] - A[2], ny = Math.abs(uz * vx - ux * vz) / (Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) + 1e-9), t = ((A[1] + Cc[1]) / 2 - y0) / h, nz = noise(sd + A[0] * 1.7, sd + A[2] * 1.7);
       let f: RGB, green = false;
       if (o.snow) { this.cur = MT.alpine; f = mix(k2, k, clamp(t * 0.7 + nz * 0.4)); }
-      else if (o.dome && ny > 0.42 + (nz - 0.5) * 0.3) { green = true; this.cur = MT.rock; f = mix(C(0x5c6048), mix(k2, k, nz), 0.45); }
+      else if (o.dome && ny > 0.42 + (nz - 0.5) * 0.3) { green = true; this.cur = MT.rock; f = mix(mix(C(0x6f7268), C(0x8b8d80), nz), C(0x6c7f56), 0.3); }
       else { this.cur = MT.rock; f = o.dome ? mix(C(0x6f7268), C(0x8b8d80), nz) : mix(k2, k, clamp(t * 0.7 + nz * 0.4)); }
       this.quad(A, B, Cc, D, f, H, [Nn[l][i], Nn[l][i + 1], Nn[l + 1][i + 1], Nn[l + 1][i]]);
       // 山坡上的林木

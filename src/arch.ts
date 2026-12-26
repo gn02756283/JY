@@ -22,10 +22,13 @@ export function doorAt(k: Kit, x: number, y: number, z: number, w: number, h: nu
 
 export interface HouseO { w: number; d: number; h: number; wall?: number; roof?: number; trim?: number; rh?: number; chim?: boolean; horse?: boolean; door?: number }
 /** 民居：白牆黛瓦或木屋 */
+/** 房屋佔地（世界座標）：供 scripts/check-tiles.js 檢查重疊和懸空 */
+export const feet: { x: number; y: number; z: number; ry: number; w: number; d: number; kind: string }[] = [];
+const foot = (k: Kit, w: number, d: number, kind: string) => { const e = k.m.elements; feet.push({ x: e[12], y: e[13], z: e[14], ry: Math.atan2(-e[2], e[0]), w, d, kind }); };
 export function house(k: Kit, x: number, z: number, ry: number, o: HouseO, y = 0) {
   const wall = o.wall ?? WHITE, trim = o.trim ?? WOOD_D, wood = wall !== WHITE, rh = o.rh ?? o.d * 0.45;
   k.at(x, y, z, ry, 1, () => {
-    k.box(o.w + 0.16, 0.14, o.d + 0.16, 0, -0.02, 0, STONE, { bev: 0.04 });
+    foot(k, o.w + 0.3, o.d + 0.3, 'house'); k.box(o.w + 0.16, 0.14, o.d + 0.16, 0, -0.02, 0, STONE, { bev: 0.04 });
     k.box(o.w, o.h, o.d, 0, 0.1, 0, wall, { grad: 0.22 });
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.box(0.09, o.h, 0.09, sx * o.w / 2, 0.1, sz * o.d / 2, trim);
     if (wood) for (const s of [-1, 1]) { k.box(o.w, 0.06, 0.05, 0, 0.1 + o.h * 0.42, s * o.d / 2, trim); for (let i = 1; i < 6; i++) k.box(0.025, o.h, 0.03, -o.w / 2 + (o.w * i) / 6, 0.1, s * o.d / 2, mul(C(wall), 0.7)); }
@@ -58,7 +61,7 @@ export function hall(k: Kit, x: number, z: number, ry: number, o: HallO, y = 0) 
   const roof = o.roof ?? TILE, wall = o.wall ?? 0x9c3320, colc = o.col ?? RED, T = o.tiers ?? 1, ph = o.plinth ?? 0.3, shr = o.shrink ?? 0.8, rh = o.rh ?? o.d * 0.5;
   let top = 0;
   k.at(x, y, z, ry, 1, () => {
-    k.box(o.w + 1, ph, o.d + 1, 0, 0, 0, STONE, { bev: 0.05, grad: 0.25, top: 0xd2ccbc });
+    foot(k, o.w + 1.12, o.d + 1.12, 'hall'); k.box(o.w + 1, ph, o.d + 1, 0, 0, 0, STONE, { bev: 0.05, grad: 0.25, top: 0xd2ccbc });
     k.box(o.w + 1.12, 0.08, o.d + 1.12, 0, 0, 0, 0x8f897c, { bev: 0.02 });
     if (ph > 0.1) for (let i = 0; i < 3; i++) k.box(o.w * 0.34, ph * (1 - i / 3), 0.13, 0, 0, o.d / 2 + 0.56 + i * 0.13, 0xc9c3b2);
     let yy = ph, w = o.w, d = o.d;

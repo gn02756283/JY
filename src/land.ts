@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BRIDGES, CANYON, CH, HX, HZ, LANDS, duneH, isLand, roads } from './layout';
-import { bankMaterial, groundMaterial } from './surface';
+import { air, bankMaterial, groundMaterial } from './surface';
 import { C, RGB, V3, clamp, fbm, lerp, mix, mul, noise, rng, smooth } from './util';
 
 const hexs = (h: number) => C(h);
@@ -8,21 +8,21 @@ const hexs = (h: number) => C(h);
 function biome(x: number, z: number): RGB {
   const w = (fbm(x * 0.18 + 5, z * 0.18) - 0.5) * 7, w2 = (fbm(x * 0.4, z * 0.4 + 40) - 0.5) * 3;
   // 草原：橄欖綠帶一點秋黃
-  let c = mix(hexs(0x737c3e), hexs(0x8d8848), smooth(0.35, 0.75, fbm(x * 0.13, z * 0.13)));
-  c = mix(c, hexs(0x92804c), 0.5 * smooth(0.6, 0.82, fbm(x * 0.21 + 30, z * 0.21 + 9)));
-  c = mix(c, hexs(0x5f713c), 0.7 * smooth(8, 22, x + w));
+  let c = mix(hexs(0x769c3e), hexs(0xa8ac46), smooth(0.35, 0.75, fbm(x * 0.13, z * 0.13)));
+  c = mix(c, hexs(0xc9a644), 0.5 * smooth(0.6, 0.82, fbm(x * 0.21 + 30, z * 0.21 + 9)));
+  c = mix(c, hexs(0x5f9c44), 0.7 * smooth(8, 22, x + w));
   // 青山
   const g = smooth(-7, -14, x + w * 0.6) * smooth(5.4, 10, z + w * 0.5);
-  c = mix(c, mix(hexs(0x4a603a), hexs(0x5b7043), fbm(x * 0.3, z * 0.3)), g);
+  c = mix(c, mix(hexs(0x3f8a4e), hexs(0x66a852), fbm(x * 0.3, z * 0.3)), g);
   // 沙漠
   const ds = Math.max(smooth(-11.4, -15.4, x + w * 0.5 - Math.max(0, z) * 0.35), smooth(-3, -8, x + w * 0.6) * smooth(-10.5, -14, z + w2));
   const d = ds * smooth(9, 5, z + w * 0.6);
-  c = mix(c, mix(hexs(0xbd935a), hexs(0xcda66d), fbm(x * 0.25, z * 0.25)), d);
+  c = mix(c, mix(hexs(0xdf9a50), hexs(0xeeb975), fbm(x * 0.25, z * 0.25)), d);
   const rd = Math.hypot((x + 13) / 6.4, (z + 11.6) / 6);
-  c = mix(c, mix(hexs(0x85604a), hexs(0x9a7355), fbm(x * 0.5, z * 0.5)), 0.85 * smooth(1.1, 0.5, rd + w2 * 0.08));
+  c = mix(c, mix(hexs(0xb95f38), hexs(0xd17c48), fbm(x * 0.5, z * 0.5)), 0.85 * smooth(1.1, 0.5, rd + w2 * 0.08));
   // 雪地
   const sn = smooth(-9.4, -11.4, z + w * 0.28 + Math.max(0, 4 - x) * 0.9) * smooth(20.4, 17.6, x + w * 0.3 + Math.max(0, z + 16) * 0.1);
-  c = mix(c, mix(hexs(0xf5f8fc), hexs(0xdbe7f3), fbm(x * 0.35, z * 0.35)), sn);
+  c = mix(c, mix(hexs(0xf6f9ff), hexs(0xd2e4f8), fbm(x * 0.35, z * 0.35)), sn);
   // 岸邊泥色
   return c;
 }
@@ -54,19 +54,19 @@ export function groundTexture(size: number) {
     const x = R() * 64 - 32, z = R() * 46 - 23, c = biome(x, z); if (c[1] < c[0] * 0.92 || c[2] > 0.4) continue;
     const l = 0.1 + R() * 0.16; g.strokeStyle = R() > 0.55 ? 'rgba(190,185,110,.16)' : 'rgba(35,50,20,.2)'; g.lineWidth = s * (0.03 + R() * 0.03);
     g.beginPath(); g.moveTo(X(x), Z(z)); g.lineTo(X(x + (R() - 0.5) * 0.12), Z(z - l)); g.stroke();
-    if (q % 61 === 0) { g.fillStyle = ['#d9d2b8', '#c9a94e', '#b98a94'][q % 3]; g.beginPath(); g.arc(X(x), Z(z), s * 0.028, 0, 7); g.fill(); }
+    if (q % 23 === 0) { g.fillStyle = ['#fff3d8', '#f2c230', '#e0607e', '#a878d8', '#ee7a30'][(q / 23) % 5 | 0]; g.beginPath(); g.arc(X(x), Z(z), s * (0.034 + (q % 5) * 0.008), 0, 7); g.fill(); }
   }
   // 水田
   const paddy = (x: number, z: number, w: number, d: number, a: number) => {
     g.save(); g.translate(X(x), Z(z)); g.rotate(a);
     for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) {
       g.fillStyle = '#5f5234'; g.fillRect((i * w) * s, (j * d) * s, (w - 0.02) * s, (d - 0.02) * s);
-      g.fillStyle = (i + j) % 2 ? '#66793f' : '#7d874a'; g.fillRect((i * w + 0.09) * s, (j * d + 0.09) * s, (w - 0.18) * s, (d - 0.18) * s);
+      g.fillStyle = (i + j) % 2 ? '#5c9440' : '#9aad44'; g.fillRect((i * w + 0.09) * s, (j * d + 0.09) * s, (w - 0.18) * s, (d - 0.18) * s);
       g.fillStyle = 'rgba(35,55,25,.4)'; for (let k = 0.25; k < w - 0.2; k += 0.17) g.fillRect((i * w + k) * s, (j * d + 0.16) * s, 0.05 * s, (d - 0.32) * s);
     }
     g.restore();
   };
-  paddy(2.4, 10.7, 1.3, 1, 0.04); paddy(12, 3, 1.05, 0.9, -0.5); paddy(-7.2, 12.6, 1.25, 1.1, 0.12);
+  paddy(2.4, 10.7, 1.3, 1, 0.04); paddy(-7.2, 12.6, 1.25, 1.1, 0.12);
   // 院落夯土地
   const yard = (x: number, z: number, r: number, c = 'rgba(150,130,98,.75)') => { const q = g.createRadialGradient(X(x), Z(z), 0, X(x), Z(z), r * s); q.addColorStop(0, c); q.addColorStop(0.65, c); q.addColorStop(1, 'rgba(150,130,98,0)'); g.fillStyle = q; g.fillRect(X(x - r), Z(z - r), 2 * r * s, 2 * r * s); };
   yard(5.8, -8.6, 2.6); yard(-9.6, 3.2, 2.5); yard(-1.2, 6.4, 3); yard(19.2, -0.6, 2.8, 'rgba(140,134,120,.8)'); yard(29.4, 0, 4, 'rgba(140,134,120,.85)'); yard(6, 14.2, 3, 'rgba(142,132,110,.75)'); yard(3.2, 20, 3.6); yard(17.4, 12, 4.6, 'rgba(140,134,120,.95)'); yard(13.8, 19.6, 4, 'rgba(140,134,120,.8)');
@@ -81,7 +81,7 @@ export function groundTexture(size: number) {
     }
   };
   const all = () => true;
-  line(all, 2.3, 'rgba(60,45,15,.10)'); line(all, 1.95, 'rgba(60,45,15,.16)'); line(all, 1.62, '#63553a'); line(all, 1.46, '#94805a'); line(all, 1.2, '#a6926b', 0.03); line(all, 0.5, 'rgba(196,180,144,.3)', 0.06);
+  line(all, 2.3, 'rgba(60,45,15,.10)'); line(all, 1.95, 'rgba(60,45,15,.16)'); line(all, 1.62, '#80673a'); line(all, 1.46, '#b3945a'); line(all, 1.2, '#cbac74', 0.03); line(all, 0.5, 'rgba(196,180,144,.3)', 0.06);
   for (const r of roads) if (r.kind !== 'sea') for (const p of r.pts) for (let i = 0; i < 5; i++) {
     const a = R() * 7, q = R() * 0.68; g.fillStyle = R() > 0.5 ? 'rgba(74,60,38,.4)' : 'rgba(205,195,170,.4)';
     g.beginPath(); g.ellipse(X(p.x + Math.cos(a) * q), Z(p.z + Math.sin(a) * q), s * (0.03 + R() * 0.05), s * (0.025 + R() * 0.03), a, 0, 7); g.fill();
@@ -89,7 +89,7 @@ export function groundTexture(size: number) {
   // 岸線淺邊
   for (const l of LANDS) { g.beginPath(); l.forEach((p, i) => (i ? g.lineTo(X(p[0]), Z(p[1])) : g.moveTo(X(p[0]), Z(p[1])))); g.closePath(); g.strokeStyle = 'rgba(150,130,96,.42)'; g.lineWidth = s * 0.9; g.stroke(); g.strokeStyle = 'rgba(168,148,110,.65)'; g.lineWidth = s * 0.4; g.stroke(); }
   // 桃花島落英
-  for (let q = 0; q < 700; q++) { const a = R() * 7, r = Math.sqrt(R()) * 4.6; g.fillStyle = ['#d9b0ba', '#c88f9d', '#e6d0d4'][q % 3]; g.beginPath(); g.ellipse(X(25.7 + Math.cos(a) * r), Z(17.9 + Math.sin(a) * r * 0.8), s * 0.04, s * 0.026, a, 0, 7); g.fill(); }
+  for (let q = 0; q < 700; q++) { const a = R() * 7, r = Math.sqrt(R()) * 4.6; g.fillStyle = ['#f0a8bc', '#e27d9c', '#fbdce4'][q % 3]; g.beginPath(); g.ellipse(X(25.7 + Math.cos(a) * r), Z(17.9 + Math.sin(a) * r * 0.8), s * 0.04, s * 0.026, a, 0, 7); g.fill(); }
   const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; return tx;
 }
 
@@ -128,13 +128,13 @@ export function buildWater() {
   for (let j = H - 1; j >= 0; j--) for (let i = W - 1; i >= 0; i--) { const k = j * W + i; rel(k, i + 1, j, 1); rel(k, i, j + 1, 1); rel(k, i + 1, j + 1, 1.414); rel(k, i - 1, j + 1, 1.414); }
   const u8 = new Uint8Array(W * H * 4); for (let i = 0; i < W * H; i++) { const v = clamp(d[i] / 8 / 4) * 255; u8[i * 4] = v; u8[i * 4 + 3] = 255; }
   const mask = new THREE.DataTexture(u8, W, H); mask.magFilter = mask.minFilter = THREE.LinearFilter; mask.needsUpdate = true;
-  const u = { uT: { value: 0 }, uM: { value: mask } };
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.1, metalness: 0 });
+  const u = { uT: { value: 0 }, uA: air.uA, uM: { value: mask } };
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.085, metalness: 0, envMapIntensity: 1.35 });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position.xz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec2 vP;uniform float uT;uniform sampler2D uM;
+      varying vec2 vP;uniform float uT;uniform float uA;uniform sampler2D uM;
       float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
       float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
       float wv(vec2 p){return n2(p*1.1+vec2(uT*.35,uT*.2))*.6+n2(p*2.3-vec2(uT*.4,-uT*.25))*.4;}`)
@@ -142,18 +142,26 @@ export function buildWater() {
       if(vP.x<6.)discard;
       float dd=texture2D(uM,(vP+vec2(32.,23.))/vec2(64.,46.)).r*4.;
       float nn=n2(vP*1.6+uT*.25);
-      vec3 cw=mix(vec3(.095,.135,.105),vec3(.022,.068,.070),smoothstep(.1,2.4,dd));
-      cw=mix(cw,vec3(.010,.050,.062),smoothstep(2.,4.,dd)*.6);
+      vec3 cw=mix(vec3(.09,.31,.25),vec3(.012,.155,.18),smoothstep(.1,2.4,dd));
+      cw=mix(cw,vec3(.006,.085,.135),smoothstep(2.,4.,dd)*.6);
       float w1=smoothstep(.055,.0,abs(dd-(.32+.16*sin(uT*.9+vP.x*.6+vP.y*.4))-(nn-.5)*.16));
       float w2=smoothstep(.16,.03,dd+(nn-.5)*.12);
       float gl=smoothstep(.80,.9,wv(vP*1.7))*.05*smoothstep(.6,1.6,dd);
-      diffuseColor.rgb=mix(cw,vec3(.62,.68,.66),clamp(w1*.05+w2*.3+gl,0.,1.));`)
+      diffuseColor.rgb=mix(cw,vec3(.62,.68,.66),clamp(w1*.05+w2*.3+gl,0.,1.));
+      { // 手繪水：分層水色、清楚的浪邊和水紋線
+        float st=dd*1.35+(nn-.5)*.5;vec3 an=mix(vec3(.17,.56,.50),vec3(.045,.33,.40),smoothstep(.5,.62,st));an=mix(an,vec3(.018,.20,.32),smoothstep(1.9,2.1,st));an=mix(an,vec3(.012,.145,.27),smoothstep(3.6,3.9,st));
+        float f1=smoothstep(.13,.09,dd+(nn-.5)*.12),f2=smoothstep(.05,.025,abs(dd-(.42+.10*sin(uT*.8+vP.x*.5+vP.y*.4))-(nn-.5)*.22));
+        vec2 q=vP*vec2(.8,1.5);float r1=abs(n2(q+vec2(uT*.12,n2(q*1.7-uT*.1)*1.1))-.5),aa=fwidth(vP.x)*.35;float rp=smoothstep(.022+aa,.006,r1)*smoothstep(.45,.75,n2(vP*.45+uT*.05))*smoothstep(.5,.9,dd);
+        an=mix(an,vec3(.80,.93,.92),clamp(f1*.85+f2*.6+rp*.32,0.,1.));diffuseColor.rgb=mix(diffuseColor.rgb,an,uA);
+      }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      {float e=.12,a=wv(vP);vec3 q=vec3(a-wv(vP+vec2(e,0.)),0.,a-wv(vP+vec2(0.,e)));normal=normalize(normal+(viewMatrix*vec4(q*.62,0.)).xyz);}`);
+      {float e=.12,a=wv(vP);vec3 q=vec3(a-wv(vP+vec2(e,0.)),0.,a-wv(vP+vec2(0.,e)));normal=normalize(normal+(viewMatrix*vec4(q*.62*(1.-uA*.7),0.)).xyz);}`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      {vec3 V=normalize(vViewPosition),L=normalize((viewMatrix*vec4(-38.,36.,18.,0.)).xyz),Hv=normalize(V+L);vec2 g=vP*7.;vec3 mN=normalize(vec3(n2(g+uT*.9)-.5,2.1,n2(g.yx*1.1-uT*.8+4.)-.5));float s=pow(max(dot((viewMatrix*vec4(mN,0.)).xyz,Hv),0.),420.);reflectedLight.directSpecular+=vec3(1.,.93,.78)*s*5.*(1.-uA*.5)*smoothstep(.15,.6,dd);}`);
   };
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(HX * 2, HZ * 2).rotateX(-Math.PI / 2), m);
   mesh.position.y = -0.44; mesh.receiveShadow = true;
-  return { mesh, tick: (t: number) => { u.uT.value = t; } };
+  return { mesh, tick: (t: number) => { u.uT.value = air.uT.value = t; } };
 }
 
 /** 木框：沿八角形掃出帶倒角的截面，木紋順着邊長 */
